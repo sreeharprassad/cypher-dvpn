@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cypher DVPN</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--g:#00ff88;--b:#00c8ff;--r:#ff3366;--o:#ff8c00;--p:#9d4edd;--bg:#060609;--bg2:#0a0a10;--bg3:#0e0e18;--br:#ffffff0f;--mono:'Share Tech Mono',monospace;--sans:'Rajdhani',sans-serif}
+body{background:var(--bg);color:#c8c8d8;font-family:var(--sans);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--g);border-radius:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes fadeUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes ping{0%{transform:scale(1);opacity:.3}75%,100%{transform:scale(2.2);opacity:0}}
+@keyframes scanline{0%{transform:translateY(-100%)}100%{transform:translateY(100vh)}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px #00ff8844}50%{box-shadow:0 0 20px #00ff8888}}
+@keytml shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.scanline{position:fixed;top:0;left:0;right:0;height:2px;background:linear-gradient(transparent,#00ff8822,transparent);animation:scanline 6s linear infinite;pointer-events:none;z-index:999}
+header{position:sticky;top:0;z-index:50;background:#06060988;backdrop-filter:blur(16px);border-bottom:1px solid var(--br);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-icon{width:36px;height:36px;border-radius:8px;border:1px solid #00ff8844;display:flex;align-items:center;justify-content:center;background:#00ff8808;animation:glow 3s ease infinite}
+.logo-title{font-family:var(--mono);font-size:15px;letter-spacing:3px;color:var(--g)}
+.logo-sub{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:#333}
+.header-right{display:flex;align-items:center;gap:16px}
+.uptime-display{font-family:var(--mono);font-size:11px;color:#444}
+.uptime-display span{color:var(--g)}
+.ping-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:10px;height:10px}
+.ping-ring{position:absolute;width:100%;height:100%;border-radius:50%;animation:ping 1.5s cubic-bezier(0,0,.2,1) infinite}
+.ping-core{width:6px;height:6px;border-radius:50%}
+.ping-green .ping-ring{background:var(--g)}.ping-green .ping-core{background:var(--g)}
+.ping-red .ping-ring{background:var(--r)}.ping-red .ping-core{background:var(--r)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:6px;border:none;font-family:var(--mono);font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.btn:disabled{opacity:.4;cursor:not-allowed}.btn:active{transform:scale(.97)}
+.btn-g{background:#00ff8811;color:var(--g);border:1px solid #00ff8844}.btn-g:hover:not(:disabled){background:#00ff8822;border-color:#00ff8888;box-shadow:0 0 20px #00ff8822}
+.btn-b{background:#00c8ff11;color:var(--b);border:1px solid #00c8ff44}.btn-b:hover:not(:disabled){background:#00c8ff22;border-color:#00c8ff88}
+.btn-r{background:#ff336611;color:var(--r);border:1px solid #ff336644}.btn-r:hover:not(:disabled){background:#ff336622}
+.btn-o{background:#ff8c0011;color:var(--o);border:1px solid #ff8c0044}.btn-o:hover:not(:disabled){background:#ff8c0022}
+.btn-p{background:#9d4edd11;color:var(--p);border:1px solid #9d4edd44}.btn-p:hover:not(:disabled){background:#9d4edd22}
+.btn-sm{padding:5px 12px;font-size:10px}
+.btn-full{width:100%;justify-content:center}
+main{padding:24px 28px;max-width:1440px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px}
+.stat-card{background:var(--bg3);border:1px solid var(--br);border-radius:12px;padding:20px 22px;animation:fadeUp .4s ease both}
+.stat-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:#444;text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.stat-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.stat-val{font-family:var(--mono);font-size:30px;font-weight:bold;line-height:1}
+.stat-sub{font-size:11px;color:#333;margin-top:6px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 340px;gap:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px}
+.card{background:var(--bg3);border:1px solid var(--br);border-radius:12px;overflow:hidden;animation:fadeUp .4s ease both}
+.card-head{padding:14px 20px;border-bottom:1px solid var(--br);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:6px;height:6px;border-radius:50%}
+.dot-g{background:var(--g);box-shadow:0 0 8px var(--g)}.dot-b{background:var(--b);box-shadow:0 0 8px var(--b)}
+.dot-r{background:var(--r);box-shadow:0 0 8px var(--r)}.dot-o{background:var(--o);box-shadow:0 0 8px var(--o)}.dot-p{background:var(--p);box-shadow:0 0 8px var(--p)}
+canvas{width:100%;height:100%;display:block}
+.form-group{margin-bottom:14px}
+.form-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:#444;text-transform:uppercase;display:block;margin-bottom:6px}
+.form-input{width:100%;background:var(--bg);border:1px solid #ffffff18;border-radius:6px;padding:10px 14px;color:#c8c8d8;font-family:var(--mono);font-size:12px;outline:none;transition:border-color .2s}
+.form-input:focus{border-color:#00ff8866}
+.form-input::placeholder{color:#2a2a3a}
+.form-input.readonly{color:#555;cursor:default}
+.card-body{padding:20px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--br)}
+.info-label{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#444;text-transform:uppercase}
+.info-val{font-family:var(--mono);font-size:11px}
+.pubkey-box{margin-top:14px;background:var(--bg);border:1px solid #ffffff18;border-radius:8px;padding:14px}
+.pubkey-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:#444;margin-bottom:8px;text-transform:uppercase}
+.pubkey-val{font-family:var(--mono);font-size:10px;color:var(--g);word-break:break-all;line-height:1.6;margin-bottom:12px}
+.tabs{display:flex;border-bottom:1px solid var(--br)}
+.tab{padding:12px 20px;background:transparent;border:none;font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;color:#444}
+.tab.active{color:var(--g);border-bottom-color:var(--g);background:#00ff8806}
+.tab:hover:not(.active){color:#888}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 16px;text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:#444;font-weight:normal;border-bottom:1px solid var(--br);text-transform:uppercase}
+td{padding:12px 16px;border-bottom:1px solid var(--br);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#ffffff04}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-family:var(--mono);font-size:10px;letter-spacing:1px}
+.badge-g{background:#00ff8810;color:var(--g);border:1px solid #00ff8830}
+.badge-r{background:#ff336610;color:var(--r);border:1px solid #ff336630}
+.mono{font-family:var(--mono)}
+.terminal{background:#030305;border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.7;padding:16px;height:160px;overflow-y:auto}
+.terminal::-webkit-scrollbar{width:3px}
+.terminal::-webkit-scrollbar-thumb{background:var(--g);border-radius:2px}
+.log-g{color:var(--g)}.log-b{color:var(--b)}.log-r{color:var(--r)}.log-dim{color:#333}
+.log-time{color:#2a2a3a;margin-right:8px}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--g);animation:blink 1s step-end infinite;vertical-align:middle}
+.empty{padding:40px;text-align:center;color:#333;font-family:var(--mono);font-size:13px}
+.divider{height:1px;background:var(--br);margin:14px 0}
+.invite-code-display{background:var(--bg);border:1px solid #00ff8833;border-radius:8px;padding:16px;margin-top:14px;display:none}
+.invite-code-val{font-family:var(--mono);font-size:18px;color:var(--g);letter-spacing:3px;text-align:center;padding:12px;background:#00ff8808;border-radius:6px;margin-bottom:12px}
+.key-display{background:var(--bg);border:1px solid #ffffff18;border-radius:8px;padding:14px;margin-top:14px;display:none}
+.key-row{margin-bottom:10px}
+.key-label{font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.key-val{font-family:var(--mono);font-size:10px;color:var(--g);word-break:break-all;background:#00ff8808;padding:8px;border-radius:4px;cursor:pointer}
+.key-val:hover{background:#00ff8815}
+.alert{padding:10px 14px;border-radius:6px;font-family:var(--mono);font-size:11px;margin-top:10px;display:none}
+.alert-g{background:#00ff8811;color:var(--g);border:1px solid #00ff8833}
+.alert-r{background:#ff336611;color:var(--r);border:1px solid #ff336633}
+.alert-b{background:#00c8ff11;color:var(--b);border:1px solid #00c8ff33}
+.green{color:var(--g)}.blue{color:var(--b)}.red{color:var(--r)}.orange{color:var(--o)}.purple{color:var(--p)}
+.nav-tabs{display:flex;gap:4px;padding:16px 20px 0;border-bottom:1px solid var(--br)}
+.nav-tab{padding:10px 16px;background:transparent;border:none;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-radius:6px 6px 0 0;color:#444;transition:all .2s;border:1px solid transparent;border-bottom:none}
+.nav-tab.active{background:var(--bg3);color:var(--g);border-color:var(--br)}
+.section{display:none}.section.active{display:block}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div>
+      <div class="logo-title">CYPHER DVPN</div>
+      <div class="logo-sub">DECENTRALIZED · ENCRYPTED · PRIVATE</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="uptime-display">UPTIME <span id="uptime">00:00:00</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px">
+      <div class="ping-wrap ping-green"><div class="ping-ring"></div><div class="ping-core"></div></div>
+      <span id="status-text" class="green">ONLINE</span>
+    </div>
+    <button class="btn btn-r btn-sm" onclick="tunnelDownAll()">DISCONNECT ALL</button>
+    <button class="btn btn-g" id="tunnel-btn" onclick="toggleTunnel()">TUNNEL UP</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- NAV -->
+  <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+    <button class="btn btn-g" onclick="showSection('dashboard')">DASHBOARD</button>
+    <button class="btn btn-b" onclick="showSection('connect')">CONNECT TO NETWORK</button>
+    <button class="btn btn-p" onclick="showSection('invite')">INVITE PEERS</button>
+    <button class="btn btn-o" onclick="showSection('keygen')">KEY GENERATOR</button>
+    <button class="btn btn-sm" style="color:#444;border:1px solid var(--br);background:transparent;font-family:var(--mono)" onclick="showSection('join')">JOIN WITH CODE</button>
+  </div>
+
+  <!-- SECTION: DASHBOARD -->
+  <div id="section-dashboard" class="section active">
+    <div class="stats">
+      <div class="stat-card" style="border-top:2px solid var(--g)">
+        <div class="stat-label"><div class="stat-dot" style="background:var(--g);box-shadow:0 0 8px var(--g)"></div>Active Peers</div>
+        <div class="stat-val green" id="stat-peers">0</div>
+        <div class="stat-sub">connected via DHT</div>
+      </div>
+      <div class="stat-card" style="border-top:2px solid var(--b)">
+        <div class="stat-label"><div class="stat-dot" style="background:var(--b);box-shadow:0 0 8px var(--b)"></div>DHT Nodes</div>
+        <div class="stat-val blue" id="stat-dht">0</div>
+        <div class="stat-sub">bootstrap peers</div>
+      </div>
+      <div class="stat-card" style="border-top:2px solid var(--p)">
+        <div class="stat-label"><div class="stat-dot" style="background:var(--p);box-shadow:0 0 8px var(--p)"></div>Interfaces</div>
+        <div class="stat-val purple" id="stat-ifaces">0</div>
+        <div class="stat-sub">WireGuard tunnels</div>
+      </div>
+      <div class="stat-card" style="border-top:2px solid var(--o)">
+        <div class="stat-label"><div class="stat-dot" style="background:var(--o);box-shadow:0 0 8px var(--o)"></div>Listen Port</div>
+        <div class="stat-val orange">51820</div>
+        <div class="stat-sub">WireGuard standard</div>
+      </div>
+      <div class="stat-card" style="border-top:2px solid var(--r)">
+        <div class="stat-label"><div class="stat-dot" style="background:var(--r);box-shadow:0 0 8px var(--r)"></div>Tunnel</div>
+        <div class="stat-val green" id="stat-status">UP</div>
+        <div class="stat-sub">encrypted tunnel</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-g" id="graph-dot"></div><span id="graph-title" class="green">LIVE NETWORK TOPOLOGY</span></div>
+        </div>
+        <div style="height:300px"><canvas id="graph"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-p"></div><span class="purple">YOUR NODE</span></div>
+        </div>
+        <div class="card-body">
+          <div class="info-row"><span class="info-label">Node ID</span><span class="info-val purple" id="node-id">Loading...</span></div>
+          <div class="info-row"><span class="info-label">Port</span><span class="info-val green">51820</span></div>
+          <div class="info-row"><span class="info-label">Protocol</span><span class="info-val blue">WireGuard</span></div>
+          <div class="info-row"><span class="info-label">Discovery</span><span class="info-val orange">Kademlia DHT</span></div>
+          <div class="info-row"><span class="info-label">Cipher</span><span class="info-val green">ChaCha20-Poly1305</span></div>
+          <div class="pubkey-box">
+            <div class="pubkey-label">Public Key</div>
+            <div class="pubkey-val" id="pub-key">Loading...</div>
+            <button class="btn btn-g btn-full" style="font-size:10px;padding:8px" onclick="copyText(document.getElementById('pub-key').textContent)">COPY PUBLIC KEY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('peers',this)">Peers</button>
+        <button class="tab" onclick="switchTab('interfaces',this)">Interfaces</button>
+        <button class="tab" onclick="switchTab('network',this)">Network Info</button>
+      </div>
+      <div id="tab-peers"><div id="peers-table"><div class="empty">No peers connected.</div></div></div>
+      <div id="tab-interfaces" style="display:none"><div id="ifaces-table"><div class="empty">No interfaces.</div></div></div>
+      <div id="tab-network" style="display:none">
+        <div style="padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Namespace</div><div style="font-family:var(--mono);font-size:12px;color:var(--g)">cypher-dvpn-network</div></div>
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Discovery</div><div style="font-family:var(--mono);font-size:12px;color:var(--b)">Kademlia DHT</div></div>
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Transport</div><div style="font-family:var(--mono);font-size:12px;color:var(--o)">TCP + QUIC + WebRTC</div></div>
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Encryption</div><div style="font-family:var(--mono);font-size:12px;color:var(--p)">ChaCha20-Poly1305</div></div>
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Key Exchange</div><div style="font-family:var(--mono);font-size:12px;color:var(--b)">Curve25519 ECDH</div></div>
+          <div style="background:var(--bg);border:1px solid var(--br);border-radius:8px;padding:14px"><div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">Auth</div><div style="font-family:var(--mono);font-size:12px;color:var(--g)">Ed25519 Signatures</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <div style="display:flex;gap:5px"><div style="width:10px;height:10px;border-radius:50%;background:#ff5f57"></div><div style="width:10px;height:10px;border-radius:50%;background:#febc2e"></div><div style="width:10px;height:10px;border-radius:50%;background:#28c840"></div></div>
+          <span style="color:#444;margin-left:8px">SYSTEM LOG</span>
+        </div>
+        <button class="btn btn-sm" style="color:#444;border:1px solid var(--br);background:transparent;font-family:var(--mono);font-size:10px;padding:4px 12px;cursor:pointer;border-radius:6px" onclick="clearLogs()">CLEAR</button>
+      </div>
+      <div style="padding:12px 16px"><div class="terminal" id="terminal"><span class="cursor"></span></div></div>
+    </div>
+  </div>
+
+  <!-- SECTION: CONNECT -->
+  <div id="section-connect" class="section">
+    <div style="max-width:600px;margin:0 auto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-b"></div><span class="blue">CONNECT TO NETWORK</span></div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Network ID (required)</label>
+            <input class="form-input" id="connect-network" placeholder="e.g. cypher-a1b2c3d4e5f6" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pre-shared Key (optional but recommended)</label>
+            <input class="form-input" id="connect-psk" placeholder="Base64 pre-shared key" />
+          </div>
+          <div class="alert alert-b" id="connect-alert"></div>
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="btn btn-g btn-full" id="connect-btn" onclick="connectNetwork()">DISCOVER AND CONNECT</button>
+          </div>
+          <div style="margin-top:16px;padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--br)">
+            <div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">How it works</div>
+            <div style="font-family:var(--mono);font-size:11px;color:#555;line-height:1.8">
+              1. Enter the Network ID shared by your peer<br>
+              2. Enter PSK if your peer set one<br>
+              3. Click Connect — DHT finds your peers<br>
+              4. Encrypted WireGuard tunnel established<br>
+              5. Check Dashboard for live status
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: INVITE -->
+  <div id="section-invite" class="section">
+    <div style="max-width:600px;margin:0 auto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-p"></div><span class="purple">CREATE INVITE CODE</span></div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Network ID</label>
+            <input class="form-input" id="invite-network" placeholder="Your network ID" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pre-shared Key (optional)</label>
+            <input class="form-input" id="invite-psk" placeholder="Your PSK" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="form-group">
+              <label class="form-label">Max Uses</label>
+              <input class="form-input" id="invite-uses" type="number" value="3" min="1" max="100" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Expires (hours)</label>
+              <input class="form-input" id="invite-expiry" type="number" value="24" min="1" />
+            </div>
+          </div>
+          <button class="btn btn-p btn-full" onclick="createInvite()">GENERATE INVITE CODE</button>
+
+          <div class="invite-code-display" id="invite-result">
+            <div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:10px;text-transform:uppercase">Share this invite code with your peer</div>
+            <div class="invite-code-val" id="invite-code-val">CYPHER-XXXXXXXXXXXXXXXX</div>
+            <div style="font-family:var(--mono);font-size:10px;color:#555;margin-bottom:12px;text-align:center" id="invite-meta"></div>
+            <button class="btn btn-g btn-full" style="font-size:10px;padding:8px" onclick="copyText(document.getElementById('invite-code-val').textContent)">COPY INVITE CODE</button>
+            <div style="margin-top:10px;padding:10px;background:#00ff8808;border-radius:6px;font-family:var(--mono);font-size:10px;color:#555">
+              Peer uses: <span style="color:var(--g)" id="invite-join-cmd"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: JOIN -->
+  <div id="section-join" class="section">
+    <div style="max-width:600px;margin:0 auto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-o"></div><span class="orange">JOIN WITH INVITE CODE</span></div>
+        </div>
+        <div class="card-body">
+          <div style="padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--br);margin-bottom:16px;font-family:var(--mono);font-size:11px;color:#555;line-height:1.8">
+            Got an invite code from a friend? Enter it below to automatically join their private encrypted network. No technical knowledge needed!
+          </div>
+          <div class="form-group">
+            <label class="form-label">Invite Code</label>
+            <input class="form-input" id="join-code" placeholder="CYPHER-XXXXXXXXXXXXXXXX" style="font-size:14px;letter-spacing:2px;text-align:center" />
+          </div>
+          <div class="alert" id="join-alert"></div>
+          <button class="btn btn-o btn-full" style="margin-top:8px" onclick="joinNetwork()">JOIN NETWORK</button>
+          <div style="margin-top:16px;padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--br)">
+            <div style="font-family:var(--mono);font-size:9px;color:#444;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase">What happens when you join</div>
+            <div style="font-family:var(--mono);font-size:11px;color:#555;line-height:1.8">
+              1. Code is validated (expiry + uses checked)<br>
+              2. Network credentials extracted automatically<br>
+              3. DHT discovery starts immediately<br>
+              4. WireGuard tunnel established with host<br>
+              5. You are now on the private network!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: KEYGEN -->
+  <div id="section-keygen" class="section">
+    <div style="max-width:600px;margin:0 auto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="dot dot-o"></div><span class="orange">KEY GENERATOR</span></div>
+        </div>
+        <div class="card-body">
+          <div style="padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--br);margin-bottom:16px;font-family:var(--mono);font-size:11px;color:#555;line-height:1.8">
+            Generate cryptographic keys for your Cypher DVPN network. Share the Network ID and Pre-shared Key privately with your peers.
+          </div>
+          <button class="btn btn-o btn-full" onclick="generateKeys()">GENERATE NEW KEYS</button>
+
+          <div class="key-display" id="key-result">
+            <div class="key-row">
+              <div class="key-label">Network ID (share with peers)</div>
+              <div class="key-val" id="key-network" onclick="copyText(this.textContent)" title="Click to copy"></div>
+            </div>
+            <div class="key-row">
+              <div class="key-label">Pre-shared Key (share with peers)</div>
+              <div class="key-val" id="key-psk" onclick="copyText(this.textContent)" title="Click to copy"></div>
+            </div>
+            <div class="key-row">
+              <div class="key-label">Your Public Key (auto-shared via DHT)</div>
+              <div class="key-val" id="key-public" onclick="copyText(this.textContent)" title="Click to copy"></div>
+            </div>
+            <div class="key-row">
+              <div class="key-label" style="color:var(--r)">Your Private Key (NEVER SHARE)</div>
+              <div class="key-val" id="key-private" style="color:var(--r);background:#ff336608" onclick="copyText(this.textContent)" title="Click to copy"></div>
+            </div>
+            <div style="margin-top:12px;padding:10px;background:#ff336608;border:1px solid #ff336622;border-radius:6px;font-family:var(--mono);font-size:10px;color:var(--r)">
+              Never share your Private Key with anyone. Share only: Network ID and Pre-shared Key.
+            </div>
+            <div style="margin-top:10px">
+              <button class="btn btn-b btn-full" style="font-size:10px" onclick="useKeysToConnect()">USE THESE KEYS TO CONNECT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+var statusData = null;
+var uptimeSecs = 0;
+var discovering = false;
+var animFrame;
+var canvasNodes = [];
+var t = 0;
+var generatedKeys = null;
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('section-'+name).classList.add('active');
+}
+
+function initGraph(peers) {
+  var canvas = document.getElementById('graph');
+  if(!canvas) return;
+  var ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  var W = canvas.width, H = canvas.height;
+  var cx = W/2, cy = H/2;
+
+  canvasNodes = [{ox:0,oy:0,label:'YOU',color:'#00ff88',r:20,vx:0,vy:0,fixed:true}];
+  peers.forEach(function(p,i){
+    var angle=(i/Math.max(peers.length,1))*Math.PI*2-Math.PI/2;
+    var dist=Math.min(W,H)*0.28;
+    canvasNodes.push({ox:Math.cos(angle)*dist,oy:Math.sin(angle)*dist,label:'P'+(i+1),color:p.status==='connected'?'#00c8ff':'#ff3366',r:13,vx:(Math.random()-.5)*0.15,vy:(Math.random()-.5)*0.15,fixed:false,latency:p.latency+'ms'});
+  });
+
+  cancelAnimationFrame(animFrame);
+  function draw(){
+    t+=0.008;
+    ctx.clearRect(0,0,W,H);
+    if(discovering){
+      var angle=t*2,maxR=Math.min(W,H)*0.45;
+      ctx.save();ctx.translate(cx,cy);
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,maxR,angle,angle+0.8);ctx.closePath();
+      ctx.fillStyle='rgba(0,255,136,0.04)';ctx.fill();
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(angle)*maxR,Math.sin(angle)*maxR);
+      ctx.strokeStyle='rgba(0,255,136,0.25)';ctx.lineWidth=1;ctx.stroke();
+      [0.2,0.35,0.45].forEach(function(r){ctx.beginPath();ctx.arc(0,0,maxR*r/0.45,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,136,0.05)';ctx.lineWidth=1;ctx.stroke();});
+      ctx.restore();
+    }
+    var mapped=canvasNodes.map(function(n){return Object.assign({},n,{ax:cx+n.ox,ay:cy+n.oy});});
+    canvasNodes.forEach(function(n){if(!n.fixed){n.ox+=n.vx;n.oy+=n.vy;if(Math.abs(n.ox)>W*0.35)n.vx*=-1;if(Math.abs(n.oy)>H*0.35)n.vy*=-1;}});
+    mapped.slice(1).forEach(function(peer,i){
+      var self=mapped[0];
+      ctx.beginPath();ctx.moveTo(self.ax,self.ay);ctx.lineTo(peer.ax,peer.ay);
+      ctx.strokeStyle=peer.color+'18';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.lineDashOffset=-t*8;ctx.stroke();ctx.setLineDash([]);
+      var prog=(t*0.4+i*0.35)%1;
+      ctx.beginPath();ctx.arc(self.ax+(peer.ax-self.ax)*prog,self.ay+(peer.ay-self.ay)*prog,3,0,Math.PI*2);
+      ctx.fillStyle='#00ff88';ctx.shadowBlur=12;ctx.shadowColor='#00ff88';ctx.fill();ctx.shadowBlur=0;
+      var prog2=(t*0.4+i*0.35+0.5)%1;
+      ctx.beginPath();ctx.arc(peer.ax+(self.ax-peer.ax)*prog2,peer.ay+(self.ay-peer.ay)*prog2,2,0,Math.PI*2);
+      ctx.fillStyle=peer.color;ctx.shadowBlur=8;ctx.shadowColor=peer.color;ctx.fill();ctx.shadowBlur=0;
+    });
+    mapped.forEach(function(node){
+      var g=ctx.createRadialGradient(node.ax,node.ay,0,node.ax,node.ay,node.r*3);
+      g.addColorStop(0,node.color+'22');g.addColorStop(1,'transparent');
+      ctx.beginPath();ctx.arc(node.ax,node.ay,node.r*3,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();ctx.arc(node.ax,node.ay,node.r+3+Math.sin(t*2)*2,0,Math.PI*2);
+      ctx.strokeStyle=node.color+'33';ctx.lineWidth=1;ctx.stroke();
+      ctx.beginPath();ctx.arc(node.ax,node.ay,node.r,0,Math.PI*2);
+      ctx.fillStyle='#0a0a10';ctx.strokeStyle=node.color;ctx.lineWidth=2;
+      ctx.shadowBlur=16;ctx.shadowColor=node.color;ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      ctx.fillStyle=node.color;ctx.font="bold 9px 'Share Tech Mono',monospace";ctx.textAlign='center';
+      ctx.fillText(node.label,node.ax,node.ay+4);
+      if(node.latency){ctx.fillStyle='#555';ctx.font="8px 'Share Tech Mono',monospace";ctx.fillText(node.latency,node.ax,node.ay+node.r+14);}
+    });
+    animFrame=requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function log(msg,type){
+  var term=document.getElementById('terminal');
+  if(!term)return;
+  var time=new Date().toLocaleTimeString('en-US',{hour12:false});
+  var cls=type==='g'?'log-g':type==='r'?'log-r':type==='b'?'log-b':'log-dim';
+  var div=document.createElement('div');
+  div.className=cls;
+  div.innerHTML='<span class="log-time">'+time+'</span>'+msg;
+  term.insertBefore(div,term.lastChild);
+  term.scrollTop=term.scrollHeight;
+}
+function clearLogs(){document.getElementById('terminal').innerHTML='<span class="cursor"></span>';}
+
+function fetchStatus(){
+  fetch('/api/status')
+    .then(function(r){return r.json();})
+    .then(function(data){statusData=data;updateUI(data);})
+    .catch(function(e){log('[-] Failed to fetch status','r');});
+}
+
+function updateUI(data){
+  document.getElementById('stat-peers').textContent=data.peers.length;
+  document.getElementById('stat-dht').textContent=data.dhtPeers;
+  document.getElementById('stat-ifaces').textContent=data.interfaces.length;
+  document.getElementById('stat-status').textContent=data.running?'UP':'DOWN';
+  document.getElementById('stat-status').className='stat-val '+(data.running?'green':'red');
+  document.getElementById('node-id').textContent=data.nodeId.slice(0,22)+'...';
+  document.getElementById('pub-key').textContent=data.publicKey||'Not available';
+  document.getElementById('tunnel-btn').textContent=data.running?'TUNNEL DOWN':'TUNNEL UP';
+
+  var pt=document.getElementById('peers-table');
+  if(!data.peers||data.peers.length===0){
+    pt.innerHTML='<div class="empty">No peers. Go to CONNECT TO NETWORK to find peers.</div>';
+  } else {
+    var rows=data.peers.map(function(p){
+      return '<tr><td><span class="badge badge-g">LIVE</span></td>'+
+        '<td class="mono" style="color:#888;font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p.id+'</td>'+
+        '<td class="mono" style="color:var(--b);font-size:11px">'+p.endpoint+'</td>'+
+        '<td class="mono" style="color:#555;font-size:11px">'+p.allowedIPs+'</td>'+
+        '<td class="mono" style="color:var(--g);font-size:11px">'+p.latency+'ms</td>'+
+        '<td style="color:#555;font-size:11px">'+p.lastHandshake+'</td>'+
+        '<td><button class="btn btn-r btn-sm" onclick="disconnectPeer(\''+p.publicKey+'\')">DISCONNECT</button></td></tr>';
+    }).join('');
+    pt.innerHTML='<table><thead><tr><th>Status</th><th>Peer ID</th><th>Endpoint</th><th>Allowed IPs</th><th>Latency</th><th>Handshake</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+
+  var it=document.getElementById('ifaces-table');
+  if(!data.interfaces||data.interfaces.length===0){
+    it.innerHTML='<div class="empty">No active interfaces.</div>';
+  } else {
+    var irows=data.interfaces.map(function(iface){
+      return '<tr><td class="mono" style="color:var(--p);font-weight:bold">'+iface.name+'</td>'+
+        '<td class="mono" style="color:var(--b);font-size:12px">'+iface.address+'</td>'+
+        '<td><span class="badge badge-g">UP</span></td>'+
+        '<td class="mono" style="color:var(--g);font-size:12px">'+iface.rx+'</td>'+
+        '<td class="mono" style="color:var(--o);font-size:12px">'+iface.tx+'</td></tr>';
+    }).join('');
+    it.innerHTML='<table><thead><tr><th>Interface</th><th>Address</th><th>Status</th><th>RX</th><th>TX</th></tr></thead><tbody>'+irows+'</tbody></table>';
+  }
+
+  initGraph(data.peers);
+}
+
+function toggleTunnel(){
+  var btn=document.getElementById('tunnel-btn');
+  btn.disabled=true;
+
+  // Check current state from button text not statusData
+  var isUp=btn.textContent.indexOf('DOWN')!==-1;
+  log('[*] '+(isUp?'Bringing tunnel down...':'Bringing tunnel up...'),'b');
+
+  // Always re-enable after 5 seconds
+  setTimeout(function(){
+    btn.disabled=false;
+    fetchStatus();
+  },5000);
+
+  fetch('/api/tunnel/'+(isUp?'down':'up'),{method:'POST'})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data.status==='error'){
+        log('[-] Error: '+data.message,'r');
+      } else {
+        log('[+] Tunnel is '+(isUp?'down':'up')+'!',isUp?'r':'g');
+      }
+      btn.disabled=false;
+      fetchStatus();
+    })
+    .catch(function(e){
+      log('[-] Error: '+e.message,'r');
+      btn.disabled=false;
+    });
+}
+
+function tunnelDownAll(){
+  log('[*] Disconnecting all tunnels...','b');
+  fetch('/api/tunnel/down/all',{method:'POST'})
+    .then(function(){log('[-] All tunnels disconnected.','r');fetchStatus();})
+    .catch(function(e){log('[-] Error: '+e.message,'r');});
+}
+
+function connectNetwork(){
+  var network=document.getElementById('connect-network').value.trim();
+  var psk=document.getElementById('connect-psk').value.trim();
+  var alert=document.getElementById('connect-alert');
+  var btn=document.getElementById('connect-btn');
+
+  if(!network){
+    alert.textContent='Network ID is required!';
+    alert.className='alert alert-r';
+    alert.style.display='block';
+    return;
+  }
+
+  btn.disabled=true;
+  btn.textContent='CONNECTING...';
+  alert.textContent='Starting DHT discovery for network: '+network;
+  alert.className='alert alert-b';
+  alert.style.display='block';
+  discovering=true;
+
+  log('[*] Connecting to network: '+network,'b');
+  if(psk) log('[+] Pre-shared key configured','g');
+
+  fetch('/api/discover',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({network:network,psk:psk})
+  })
+  .then(function(r){return r.json();})
+  .then(function(data){
+    if(data.error){
+      alert.textContent='Error: '+data.error;
+      alert.className='alert alert-r';
+      btn.disabled=false;
+      btn.textContent='DISCOVER AND CONNECT';
+      discovering=false;
+      return;
+    }
+    log('[+] Discovery started on network: '+network,'g');
+    alert.textContent='Discovery started! Searching for peers... Check Dashboard for live status.';
+    alert.className='alert alert-g';
+    setTimeout(function(){
+      fetchStatus();
+      discovering=false;
+      btn.disabled=false;
+      btn.textContent='DISCOVER AND CONNECT';
+      showSection('dashboard');
+    },5000);
+  })
+  .catch(function(e){
+    log('[-] Error: '+e.message,'r');
+    btn.disabled=false;
+    btn.textContent='DISCOVER AND CONNECT';
+    discovering=false;
+  });
+}
+
+function createInvite(){
+  var network=document.getElementById('invite-network').value.trim();
+  var psk=document.getElementById('invite-psk').value.trim();
+
+  if(!network){
+    alert('Network ID is required!');
+    return;
+  }
+
+  fetch('/api/invite/create',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({network:network,psk:psk})
+  })
+  .then(function(r){return r.json();})
+  .then(function(data){
+    if(data.error){alert('Error: '+data.error);return;}
+    document.getElementById('invite-code-val').textContent=data.code;
+    document.getElementById('invite-meta').textContent='Max uses: '+data.maxUses+' · Expires in: '+data.expiresIn;
+    document.getElementById('invite-join-cmd').textContent='Use code: '+data.code+' on Join page';
+    document.getElementById('invite-result').style.display='block';
+    log('[+] Invite code created: '+data.code,'g');
+  })
+  .catch(function(e){alert('Error: '+e.message);});
+}
+
+function joinNetwork(){
+  var code=document.getElementById('join-code').value.trim().toUpperCase();
+  var alertEl=document.getElementById('join-alert');
+
+  if(!code){
+    alertEl.textContent='Please enter an invite code!';
+    alertEl.className='alert alert-r';
+    alertEl.style.display='block';
+    return;
+  }
+
+  alertEl.textContent='Validating code and joining network...';
+  alertEl.className='alert alert-b';
+  alertEl.style.display='block';
+
+  fetch('/api/invite/join',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code:code})
+  })
+  .then(function(r){return r.json();})
+  .then(function(data){
+    if(data.error){
+      alertEl.textContent='Error: '+data.error;
+      alertEl.className='alert alert-r';
+      return;
+    }
+    alertEl.textContent='Joined network: '+data.network+'! Uses left: '+data.usesLeft+'. Check Dashboard for status.';
+    alertEl.className='alert alert-g';
+    log('[+] Joined network via invite code!','g');
+    log('[*] Discovering peers on: '+data.network,'b');
+    setTimeout(function(){fetchStatus();showSection('dashboard');},5000);
+  })
+  .catch(function(e){
+    alertEl.textContent='Error: '+e.message;
+    alertEl.className='alert alert-r';
+  });
+}
+
+function generateKeys(){
+  fetch('/api/keygen')
+    .then(function(r){return r.json();})
+    .then(function(data){
+      generatedKeys=data;
+      document.getElementById('key-network').textContent=data.networkId;
+      document.getElementById('key-psk').textContent=data.psk;
+      document.getElementById('key-public').textContent=data.publicKey;
+      document.getElementById('key-private').textContent=data.privateKey;
+      document.getElementById('key-result').style.display='block';
+      log('[+] New keys generated','g');
+    })
+    .catch(function(e){log('[-] Error generating keys: '+e.message,'r');});
+}
+
+function useKeysToConnect(){
+  if(!generatedKeys)return;
+  document.getElementById('connect-network').value=generatedKeys.networkId;
+  document.getElementById('connect-psk').value=generatedKeys.psk;
+  showSection('connect');
+}
+
+function disconnectPeer(key){
+  log('[*] Disconnecting peer...','b');
+  fetch('/api/peer/disconnect?key='+encodeURIComponent(key),{method:'POST'})
+    .then(function(){log('[-] Peer disconnected.','r');fetchStatus();})
+    .catch(function(e){log('[-] Error: '+e.message,'r');});
+}
+
+function copyText(text){
+  if(navigator.clipboard)navigator.clipboard.writeText(text);
+  log('[+] Copied to clipboard','g');
+}
+
+function switchTab(tab,el){
+  ['peers','interfaces','network'].forEach(function(t){document.getElementById('tab-'+t).style.display=t===tab?'block':'none';});
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+}
+
+setInterval(function(){
+  uptimeSecs++;
+  var h=String(Math.floor(uptimeSecs/3600)).padStart(2,'0');
+  var m=String(Math.floor((uptimeSecs%3600)/60)).padStart(2,'0');
+  var s=String(uptimeSecs%60).padStart(2,'0');
+  document.getElementById('uptime').textContent=h+':'+m+':'+s;
+},1000);
+
+log('[+] Cypher DVPN Dashboard loaded','g');
+log('[*] Connecting to backend...','b');
+fetchStatus();
+setInterval(fetchStatus,5000);
+</script>
+</body>
+</html>
+

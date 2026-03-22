@@ -1,0 +1,23 @@
+# Binaries
+cypher
+*.exe
+
+# WireGuard configs (contain private keys!)
+*.conf
+cypher*.conf
+
+# Invite codes (sensitive)
+invites.json
+allowed_peers.txt
+
+# Go build cache
+*.test
+*.out
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
