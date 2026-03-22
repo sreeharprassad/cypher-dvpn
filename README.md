@@ -55,7 +55,7 @@ Your Node
 
 ## 🚀 Quick Install
 ```bash
-git clone https://github.com/YOUR_USERNAME/cypher-dvpn.git
+git clone https://github.com/sreeharprassad/cypher-dvpn.git
 cd cypher-dvpn
 chmod +x install.sh
 ./install.sh
@@ -63,7 +63,7 @@ chmod +x install.sh
 
 Or manually:
 ```bash
-git clone https://github.com/YOUR_USERNAME/cypher-dvpn.git
+git clone https://github.com/sreeharprassad/cypher-dvpn.git
 cd cypher-dvpn
 go build -o cypher .
 sudo ./cypher dashboard
